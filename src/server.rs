@@ -369,6 +369,15 @@ where
             false
         };
         Logger::rpc_vote_result(&self, log_ok, up_to_date, havent_voted);
+        if vote_granted {
+            // granting a vote counts as hearing from the current election:
+            // restart the timer so we don't time out and disrupt the
+            // candidate we just voted for (fig. 2, election timeout rule)
+            let fresh_timeout = self.random_election_time();
+            if let RaftLeadershipState::Follower(state) = &mut self.leadership_state {
+                state.election_time = fresh_timeout;
+            }
+        }
         let rpc = RPC::VoteResponse(VoteResponse {
             votee_id: self.id,
             term: self.current_term,
